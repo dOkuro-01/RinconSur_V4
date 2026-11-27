@@ -1,6 +1,7 @@
 .gradle/
 .idea/
 **/build/
+**/target/
 local.properties
 *.iml
 .DS_Store
@@ -8,6 +9,9 @@ local.properties
 *.aab
 *.jks
 *.keystore
+*.p12
+signing.properties
+key.properties
 *.hprof
 .cxx/
 **/.externalNativeBuild/

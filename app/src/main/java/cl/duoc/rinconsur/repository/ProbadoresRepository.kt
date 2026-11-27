@@ -79,6 +79,27 @@ class ProbadoresRepository(private val dao: ProbadoresDao) {
         "Prueba finalizada. El probador está disponible."
     }
 
+    suspend fun modificarAtencion(
+        id: Long, sucursal: String, cabina: Int, ingreso: Long, salida: Long, estado: String
+    ): String = mutex.withLock {
+        val turno = dao.turno(id) ?: return@withLock "No se encontró la atención."
+        if (turno.sucursal != sucursal) return@withLock "La atención no pertenece a esta sucursal."
+        if (turno.estado !in listOf("FINALIZADO", "CANCELADO")) return@withLock "Solo puedes modificar atenciones cerradas."
+        if (cabina !in 1..10) return@withLock "El probador debe estar entre 1 y 10."
+        if (ingreso <= 0L || salida < ingreso) return@withLock "Revisa las fechas: la salida debe ser posterior al ingreso."
+        if (estado !in listOf("FINALIZADO", "CANCELADO")) return@withLock "Estado de atención no válido."
+        dao.actualizarTurno(turno.copy(cabina = cabina, ingreso = ingreso, salida = salida, estado = estado))
+        "Atención #$id actualizada."
+    }
+
+    suspend fun eliminarAtencion(id: Long, sucursal: String): String = mutex.withLock {
+        val turno = dao.turno(id) ?: return@withLock "No se encontró la atención."
+        if (turno.sucursal != sucursal) return@withLock "La atención no pertenece a esta sucursal."
+        if (turno.estado !in listOf("FINALIZADO", "CANCELADO")) return@withLock "Solo puedes eliminar atenciones cerradas."
+        dao.eliminarAtencionConAlertas(turno)
+        "Atención #$id eliminada."
+    }
+
     private suspend fun liberarTurnoInterno(turno: Turno, ahora: Long) {
         dao.actualizarTurno(turno.copy(estado = "FINALIZADO", salida = ahora))
         val cabina = dao.cabinas(turno.sucursal).firstOrNull { it.numero == turno.cabina }

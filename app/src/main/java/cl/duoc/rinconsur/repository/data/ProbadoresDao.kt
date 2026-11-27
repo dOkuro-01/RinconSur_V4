@@ -21,6 +21,12 @@ interface ProbadoresDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarConfiguracion(config: Configuracion)
     @Insert suspend fun crearTurno(turno: Turno): Long
     @Update suspend fun actualizarTurno(turno: Turno)
+    @Delete suspend fun eliminarTurno(turno: Turno)
+    @Query("DELETE FROM alertas WHERE turnoId = :turnoId") suspend fun borrarAlertasTurno(turnoId: Long)
+    @Transaction suspend fun eliminarAtencionConAlertas(turno: Turno) {
+        borrarAlertasTurno(turno.id)
+        eliminarTurno(turno)
+    }
     @Insert suspend fun crearAlerta(alerta: Alerta): Long
     @Update suspend fun actualizarAlerta(alerta: Alerta)
     @Query("UPDATE alertas SET resuelta = 1 WHERE sucursal = :sucursal AND cabina = :cabina AND resuelta = 0")

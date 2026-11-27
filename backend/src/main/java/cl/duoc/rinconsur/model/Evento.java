@@ -8,8 +8,8 @@ import java.time.Instant;
 public class Evento {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    private String tipo;
-    @Column(length = 500) private String detalle;
+    @Column(nullable = false, length = 80) private String tipo;
+    @Column(nullable = false, length = 500) private String detalle;
     private Instant fecha = Instant.now();
 
     public Evento() {}

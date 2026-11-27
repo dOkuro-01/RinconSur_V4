@@ -113,6 +113,10 @@ class ProbadoresViewModel(application: Application) : AndroidViewModel(applicati
         repo.gestionarCabina(sucursal, numero, accion)
     }
     fun resolver(id: Long) = ejecutar { repo.resolverAlerta(id) }
+    fun modificarAtencion(id: Long, cabina: Int, ingreso: Long, salida: Long, estado: String) = ejecutar {
+        repo.modificarAtencion(id, sucursal, cabina, ingreso, salida, estado)
+    }
+    fun eliminarAtencion(id: Long) = ejecutar { repo.eliminarAtencion(id, sucursal) }
     fun simular(numero: Int, minutos: Int) = ejecutar {
         val r = repo.simularMinuto(sucursal, numero, minutos)
         repo.revisarAlertas()

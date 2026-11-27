@@ -20,9 +20,12 @@ class MainActivity : ComponentActivity() {
             val login: LoginViewModel = viewModel()
             val formularios: FormulariosViewModel = viewModel()
             val registrosQr: RegistrosQrViewModel = viewModel()
+            val eventos: EventosViewModel = viewModel()
+            val feriados: FeriadosViewModel = viewModel()
             
             val ancho = calculateWindowSizeClass(this@MainActivity).widthSizeClass
-            RinconSurTheme { AppNavigation(vm, login, formularios, registrosQr, compacto = ancho == WindowWidthSizeClass.Compact) }
+            RinconSurTheme { AppNavigation(vm, login, formularios, registrosQr, eventos, feriados,
+                compacto = ancho == WindowWidthSizeClass.Compact) }
         }
     }
 }

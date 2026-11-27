@@ -1,44 +1,60 @@
 package cl.duoc.rinconsur.network
 
-import com.google.gson.annotations.SerializedName
+import cl.duoc.rinconsur.BuildConfig
+import android.util.Log
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import retrofit2.http.PUT
+import retrofit2.http.Path
 
-
-
-
-private const val URL_API = "http://10.0.2.2:8080/"
-private const val ACTIVAR_ENVIO = true
-
-data class EventoApi(val tipo: String, val detalle: String)
+data class EventoRequest(val tipo: String, val detalle: String)
+data class EventoApi(val id: Long, val tipo: String, val detalle: String, val fecha: String?)
 data class SaludApi(val estado: String, val servicio: String)
 
 interface ApiServicio {
     @GET("api/health") suspend fun salud(): SaludApi
-    @POST("api/eventos") suspend fun guardarEvento(@Body evento: EventoApi): EventoApi
+    @GET("api/eventos") suspend fun listarEventos(): List<EventoApi>
+    @GET("api/eventos/{id}") suspend fun obtenerEvento(@Path("id") id: Long): EventoApi
+    @POST("api/eventos") suspend fun crearEvento(@Body evento: EventoRequest): EventoApi
+    @PUT("api/eventos/{id}") suspend fun actualizarEvento(
+        @Path("id") id: Long,
+        @Body evento: EventoRequest
+    ): EventoApi
+    @DELETE("api/eventos/{id}") suspend fun eliminarEvento(@Path("id") id: Long): Response<Void>
 }
 
 object RegistroApi {
-    private val api: ApiServicio by lazy {
-        Retrofit.Builder().baseUrl(URL_API).addConverterFactory(GsonConverterFactory.create())
+    internal val api: ApiServicio by lazy {
+        Retrofit.Builder().baseUrl(BuildConfig.API_BASE_URL).addConverterFactory(GsonConverterFactory.create())
             .build().create(ApiServicio::class.java)
     }
-    fun anotar(tipo: String, detalle: String) {
-        if (!ACTIVAR_ENVIO) return
-        CoroutineScope(Dispatchers.IO).launch {
-            try { api.guardarEvento(EventoApi(tipo, detalle)) } catch (_: Exception) {   }
-        }
-    }
+
+    private val registroScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     suspend fun probarConexion(): String = try {
-        val datos = api.salud()
-        "API conectada: ${datos.servicio} (${datos.estado})"
-    } catch (e: Exception) {
-        "Sin conexión con API. El modo local sigue funcionando."
+        val estado = api.salud()
+        "API conectada: ${estado.servicio} (${estado.estado})"
+    } catch (ex: Exception) {
+        Log.w("RinconSurApi", "No se pudo comprobar la conexión (${ex.javaClass.simpleName}).")
+        "Sin conexión con el microservicio. Revisa su estado y la URL de API."
+    }
+
+    fun anotar(tipo: String, detalle: String) {
+        registroScope.launch {
+            try {
+                api.crearEvento(EventoRequest(tipo, detalle))
+            } catch (ex: Exception) {
+                Log.w("RinconSurApi", "No se pudo registrar el evento en el microservicio (${ex.javaClass.simpleName}).")
+            }
+        }
     }
 }

@@ -1,8 +1,28 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
+}
+
+val apiBaseUrl = providers.gradleProperty("RINCONSUR_API_BASE_URL")
+    .getOrElse("http://10.0.2.2:8080/")
+    .let { if (it.endsWith('/')) it else "$it/" }
+val signingPropertiesPath = providers.gradleProperty("RINCONSUR_SIGNING_PROPERTIES")
+    .getOrElse("${System.getProperty("user.home")}/.rinconsur/signing.properties")
+val signingPropertiesFile = file(signingPropertiesPath)
+val releaseSigningProperties = Properties().apply {
+    if (signingPropertiesFile.isFile) signingPropertiesFile.inputStream().use { load(it) }
+}
+val releaseSigningConfigured = signingPropertiesFile.isFile
+if (releaseSigningConfigured) {
+    listOf("storeFile", "storePassword", "keyAlias", "keyPassword").forEach { key ->
+        require(!releaseSigningProperties.getProperty(key).isNullOrBlank()) {
+            "Falta '$key' en ${signingPropertiesFile.absolutePath}."
+        }
+    }
 }
 
 android {
@@ -15,15 +35,36 @@ android {
         targetSdk = 35
         versionCode = 6
         versionName = "4.0-camerax-qr"
+        buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
     }
-    buildTypes { release { isMinifyEnabled = false } }
+    buildTypes {
+        debug { enableUnitTestCoverage = true }
+        release { isMinifyEnabled = false }
+    }
+    testCoverage { jacocoVersion = "0.8.13" }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
+    signingConfigs {
+        if (releaseSigningConfigured) create("release") {
+            storeFile = file(releaseSigningProperties.getProperty("storeFile"))
+            storePassword = releaseSigningProperties.getProperty("storePassword")
+            keyAlias = releaseSigningProperties.getProperty("keyAlias")
+            keyPassword = releaseSigningProperties.getProperty("keyPassword")
+        }
+    }
+    buildTypes {
+        getByName("release") {
+            if (releaseSigningConfigured) signingConfig = signingConfigs.getByName("release")
+        }
+    }
 }
 
 dependencies {
@@ -55,4 +96,8 @@ dependencies {
     // Solo decodificación QR en el dispositivo: NO abre Google Code Scanner ni requiere Play Services.
     implementation("com.google.zxing:core:3.5.3")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("io.mockk:mockk:1.14.7")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+    testImplementation("com.squareup.okhttp3:okhttp:4.12.0")
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
 }

@@ -1,320 +1,143 @@
-
 # Rincón Sur V4
 
-**Proyecto académico DSY1105 · Desarrollo de Aplicaciones Móviles**
-
-## Descripción del proyecto
-
-Rincón Sur es una aplicación móvil desarrollada en Android Studio que permite administrar una fila virtual y asignar probadores de manera automática.
-
-La aplicación cuenta con dos perfiles: **Cliente** y **Trabajador**. Utiliza una base de datos local SQLite para almacenar información y permite escanear códigos QR mediante la cámara del dispositivo.
-
-También incorpora el uso de ubicación aproximada como segundo recurso nativo.
+Aplicación Android para organizar la fila virtual y la atención de probadores de una tienda de vestuario. Resuelve el problema de asignar cabinas y coordinar solicitudes de clientes y trabajadores, con escaneo QR, registro de atenciones, alertas y reportes. Proyecto académico DSY1105; los datos de acceso de demostración no deben usarse en producción.
 
 ## Integrantes
 
--David Fuentes
--Krishna Aranguiz
+- David Fuentes
+- Krishna Aranguiz
 
-## Tecnologías utilizadas
+## Funcionalidades
 
-- Kotlin
-- Android Studio
-- Jetpack Compose
-- Material Design 3
-- Arquitectura MVVM
-- SQLite mediante Room
-- CameraX
-- ZXing Core
-- LocationManager
-- Gradle
-- Git y GitHub
+### Cliente
 
-## Arquitectura MVVM
+- Lee QR de sucursales admitidas con CameraX y ZXing dentro de la aplicación.
+- Guarda historial QR local, lo filtra y lo consulta.
+- Puede solicitar ubicación aproximada y guardarla localmente si concede el permiso.
+- Solicita turno y recibe asignación automática de probador; consulta espera y alertas.
 
-El proyecto utiliza el patrón de arquitectura MVVM (Model-View-ViewModel), separando la interfaz gráfica, la lógica de presentación y el acceso a los datos.
+### Trabajador
 
-### UI (View)
+- Administra probadores libres, ocupados o en revisión; turnos, atenciones, alertas, colación y horario de fila.
+- Consulta reportes por sucursal.
+- Modifica y elimina registros QR y atenciones cerradas. Atenciones en curso quedan protegidas.
+- Administra registros de eventos en el microservicio remoto con operaciones CRUD. Esta lista viene de Spring Boot/H2 y es independiente de Room/SQLite.
+- Consulta el próximo feriado público de Chile desde la API externa Nager.Date. Si el servicio externo no responde, la aplicación informa el error y conserva sus funciones locales.
 
-Contiene las pantallas de la aplicación desarrolladas con Jetpack Compose.
+Acceso de demostración: usuario `trabajador`, contraseña `1234`. La autenticación es local de demostración, no es segura para producción.
 
-Se encarga de mostrar información al usuario, recibir acciones y comunicarse con el ViewModel.
+## Tecnologías y arquitectura
 
-### ViewModel
+- Android: Kotlin, Jetpack Compose, Material 3, Navigation Compose, CameraX, ZXing Core, LocationManager.
+- Arquitectura Android: MVVM → repositorios → DAO Room/SQLite para operación local. Retrofit se usa por separado para microservicio y API externa.
+- Backend: Java 17, Spring Boot 3.3.5, Spring Web, Spring Data JPA, Bean Validation y base H2 persistente en archivo.
+- Pruebas: JUnit 4/JUnit 5, MockK, MockWebServer y JaCoCo.
+- GitHub: [dOkuro-01/RinconSur_V4](https://github.com/dOkuro-01/RinconSur_V4). La propuesta para tablero Trello está en `docs/TRELLO_PROPUESTA.md`; todavía no es evidencia de un tablero real.
 
-Administra los estados de las pantallas y procesa las acciones que recibe desde la UI.
+## Microservicio Spring Boot: API CRUD
 
-Se comunica con los repositorios para realizar operaciones sobre los datos.
+Base URL por defecto para emulador Android: `http://10.0.2.2:8080/`.
 
-### Model y Repository
+| Método | Ruta | Operación | Respuesta |
+| --- | --- | --- | --- |
+| `GET` | `/api/health` | Comprueba conexión | `200` con estado y nombre del servicio |
+| `GET` | `/api/eventos` | Lista registros | `200` con lista JSON |
+| `GET` | `/api/eventos/{id}` | Consulta un registro | `200` o `404` |
+| `POST` | `/api/eventos` | Crea un registro | `201` y encabezado `Location` |
+| `PUT` | `/api/eventos/{id}` | Actualiza tipo y detalle | `200`, `400` por validación o `404` |
+| `DELETE` | `/api/eventos/{id}` | Elimina registro | `204` o `404` |
 
-Representan las entidades y gestionan el acceso a la información almacenada.
+Cuerpo para crear o actualizar:
 
-El Repository comunica el ViewModel con los DAO.
-
-### DAO
-
-Los DAO (Data Access Object) contienen las consultas y operaciones necesarias para acceder a la base de datos.
-
-Permiten realizar operaciones CRUD:
-
-- Create: crear registros.
-- Read: consultar registros.
-- Update: actualizar registros.
-- Delete: eliminar registros.
-
-### SQLite
-
-La base de datos almacena información local relacionada con:
-
-- Usuarios de demostración.
-- Probadores.
-- Turnos.
-- Alertas.
-- Configuraciones.
-- Historial de códigos QR.
-
-### Comunicación entre capas
-
-El flujo general de información es:
-
-UI → ViewModel → Repository → DAO → SQLite
-
-Cuando el usuario realiza una acción, la UI invoca una función del ViewModel.
-
-El ViewModel se comunica con el Repository, que utiliza el DAO para realizar la operación en SQLite.
-
-Los resultados regresan mediante las capas correspondientes hasta actualizar la interfaz.
-
-## Funcionalidades del Cliente
-
-1. Ingresar a la aplicación seleccionando el perfil Cliente.
-2. Introducir un RUT ficticio de demostración.
-3. Escanear un código QR utilizando CameraX.
-4. Obtener la información de la sucursal y sección contenida en el QR.
-5. Solicitar opcionalmente la ubicación aproximada.
-6. Guardar el escaneo en SQLite.
-7. Consultar el historial de códigos QR.
-8. Solicitar un turno de atención.
-9. Recibir la asignación automática de un probador.
-10. Consultar la posición en la fila, tiempo de espera y alertas.
-
-La asignación de probadores se realiza automáticamente, sin que el cliente seleccione manualmente uno.
-
-El botón "Modo prueba: continuar sin QR" permite simular el acceso a la fila, pero no genera un registro de escaneo QR.
-
-## Funcionalidades del Trabajador
-
-El trabajador puede:
-
-- Iniciar sesión con credenciales de demostración.
-- Consultar el estado de los probadores.
-- Gestionar probadores libres, ocupados y en revisión.
-- Consultar turnos y atenciones.
-- Revisar alertas.
-- Visualizar reportes.
-- Gestionar períodos de colación.
-- Abrir y cerrar la fila.
-- Consultar el historial de códigos QR.
-- Editar y eliminar registros QR con confirmación.
-
-### Credenciales de demostración
-
-Usuario: trabajador
-
-Contraseña: 1234
-
-Estas credenciales se utilizan únicamente con fines académicos. No representan un sistema de autenticación seguro para producción.
-
-## Recursos nativos
-
-### 1. Cámara mediante CameraX
-
-La aplicación utiliza CameraX para acceder a la cámara del dispositivo y escanear códigos QR desde una pantalla integrada.
-
-ZXing Core interpreta el contenido de los códigos QR capturados.
-
-Archivos principales:
-
-- view/ui/CameraScreen.kt
-- camera/LectorQrCameraX.kt
-- camera/DecodificadorQrZxing.kt
-- viewmodels/logic/ProcesadorQr.kt
-- viewmodels/RegistrosQrViewModel.kt
-
-El lector funciona localmente, sin necesidad de enviar imágenes a Internet.
-
-### 2. Ubicación aproximada
-
-La aplicación utiliza LocationManager y LocationManagerCompat para obtener opcionalmente la ubicación aproximada del dispositivo.
-
-Archivo principal:
-
-- location/UbicacionActual.kt
-
-El permiso de ubicación se solicita cuando el usuario utiliza esta funcionalidad.
-
-Si el permiso es rechazado o la ubicación no está disponible, el código QR puede guardarse sin coordenadas.
-
-## Base de datos SQLite
-
-La aplicación utiliza Room como capa de acceso a SQLite.
-
-Los datos se almacenan localmente en el dispositivo.
-
-El historial de códigos QR permite realizar operaciones CRUD:
-
-- Registrar un código QR escaneado.
-- Consultar registros almacenados.
-- Modificar registros existentes.
-- Eliminar registros mediante confirmación.
-
-El proyecto contempla migraciones de base de datos de las versiones 1 a 2 y de 2 a 3.
-
-Los datos no se sincronizan automáticamente entre diferentes teléfonos.
-
-## Formato de códigos QR
-
-Los códigos QR de prueba utilizan el siguiente formato:
-
-RINCONSUR|centro_comercial|tienda|seccion
-
-Ejemplos:
-
-    RINCONSUR|Mall Plaza Norte|Falabella|Hombre
-
-    RINCONSUR|Mall La Florida|Tienda Demo|Mujer
-
-    RINCONSUR|Mall Centro|Tienda Demo|Infantil
-
-También se contempla compatibilidad con códigos antiguos, como:
-
-    RINCONSUR|Plaza Norte
-
-Los códigos QR de prueba se encuentran en la carpeta `docs/`.
-
-La aplicación valida el formato y los centros comerciales admitidos antes de procesar la información.
-
-## Requisitos para ejecutar
-
-- Android Studio.
-- JDK 17.
-- Android SDK 35.
-- Dispositivo Android con API 26 o superior.
-- Cable USB para ejecutar en un teléfono físico, si corresponde.
-- Conexión a Internet para descargar y sincronizar dependencias.
-
-## Instalación y ejecución
-
-1. Ingresar al repositorio:
-
-   https://github.com/dOkuro-01/RinconSur_V4
-
-2. Seleccionar **Code → Download ZIP**.
-
-3. Descomprimir el archivo descargado.
-
-4. Abrir Android Studio.
-
-5. Seleccionar **Open**.
-
-6. Abrir la carpeta raíz del proyecto `RinconSur_V4`.
-
-7. Esperar a que termine la sincronización de Gradle.
-
-8. Conectar un dispositivo Android o iniciar un emulador.
-
-9. Activar la depuración USB si se utiliza un teléfono físico.
-
-10. Presionar **Run app** para ejecutar la aplicación.
-
-11. Autorizar los permisos necesarios para probar las funciones nativas.
-
-## Compilación y pruebas
-
-Desde la terminal de Android Studio, ubicada en la carpeta raíz del proyecto, ejecutar:
-
-```powershell
-.\gradlew.bat clean testDebugUnitTest assembleDebug
+```json
+{"tipo":"AYUDA","detalle":"Sucursal Plaza Norte"}
 ```
 
-Si el proceso termina correctamente, mostrará:
+`tipo` debe tener entre 1 y 80 caracteres; `detalle`, entre 1 y 500. H2 persiste los eventos en `backend/rincon-sur-api.mv.db` (la ruta se resuelve desde el directorio de ejecución). La app presenta estados de carga, validación, error HTTP y pérdida de conexión. Las operaciones locales Room no se redirigen ni se copian automáticamente a H2.
 
-    BUILD SUCCESSFUL
+## API externa
 
-La APK de depuración se genera en:
+Reportes solicita los feriados de Chile a Nager.Date mediante `GET https://nagerholidays.com/api/v4/Holidays/CL/{year}`. Revisa el año actual y el siguiente, filtra la categoría `Public` y muestra la fecha más próxima. No transmite RUT, QR ni coordenadas. Referencia: [documentación REST oficial Nager.Date](https://github.com/nager/Nager.Date/blob/main/doc/examples/rest-api.md).
 
-    app/build/outputs/apk/debug/app-debug.apk
+## Requisitos previos
 
-Este archivo debe generarse mediante la compilación del proyecto.
+- Android Studio, JDK 17 y Android SDK 35.
+- Dispositivo/emulador Android API 26 o superior.
+- Maven 3.9 o compatible para el backend.
+- Internet para descargar dependencias de Gradle/Maven y consultar Nager.Date.
 
-## Pruebas de códigos QR
+## Ejecutar Android
 
-Para comprobar la funcionalidad:
+1. Abre la raíz `RinconSur_V4` en Android Studio y espera Gradle Sync.
+2. Para emulador, conserva `10.0.2.2`. Para teléfono físico, configura la IP LAN del computador al compilar:
 
-1. Iniciar la aplicación.
-2. Seleccionar el perfil Cliente.
-3. Ingresar un RUT ficticio válido.
-4. Abrir el lector QR con CameraX.
-5. Escanear uno de los códigos QR de prueba.
-6. Comprobar que aparezca la información contenida en el código.
-7. Guardar el registro en SQLite.
-8. Consultar el historial de escaneos.
-9. Cerrar y volver a abrir la aplicación.
-10. Comprobar que el registro continúa almacenado.
-11. Probar las operaciones de modificación y eliminación.
+   ```powershell
+   .\gradlew.bat -PRINCONSUR_API_BASE_URL=http://192.168.1.20:8080/ :app:assembleDebug
+   ```
 
-La guía de pruebas funcionales se encuentra en:
+   Reemplaza la IP de ejemplo por la dirección real del computador; ambos deben estar en la misma red y el firewall debe permitir el puerto 8080.
+3. Inicia Spring Boot (siguiente sección) para habilitar el CRUD remoto. Las pantallas locales siguen disponibles si el backend se cae.
+4. Ejecuta `app` desde Android Studio. Cámara y ubicación se solicitan al usar esas funciones.
 
-    docs/PRUEBAS_V4.md
+## Ejecutar Spring Boot
 
-## Estado de verificación
+Desde la carpeta `backend/`:
 
-El código fuente del proyecto V4 fue revisado estáticamente y se validaron los archivos QR de prueba.
+```powershell
+mvn test
+mvn spring-boot:run
+```
 
-La ejecución de Gradle, las pruebas automatizadas y la instalación de la APK V4 en un dispositivo físico deben comprobarse antes de la entrega final.
+El servicio escucha en puerto 8080 y conserva datos en H2. Comprueba `http://localhost:8080/api/health`. Maven genera el reporte JaCoCo en `backend/target/site/jacoco/index.html` al ejecutar `mvn test`.
 
-No se declara una compilación o prueba funcional exitosa sin haberla ejecutado.
+Para un CRUD manual desde PowerShell:
 
-## Backend opcional
+```powershell
+$evento = Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/eventos -ContentType 'application/json' -Body '{"tipo":"DEMO","detalle":"Prueba CRUD"}'
+Invoke-RestMethod -Uri "http://localhost:8080/api/eventos/$($evento.id)"
+Invoke-RestMethod -Method Put -Uri "http://localhost:8080/api/eventos/$($evento.id)" -ContentType 'application/json' -Body '{"tipo":"DEMO","detalle":"Actualizado"}'
+Invoke-RestMethod -Method Delete -Uri "http://localhost:8080/api/eventos/$($evento.id)"
+```
 
-El repositorio incluye una carpeta `backend/` como componente de ejemplo.
+## Pruebas y cobertura
 
-Su uso es opcional y no sincroniza automáticamente la información entre diferentes dispositivos.
+Desde la raíz del proyecto:
 
-La aplicación utiliza almacenamiento local SQLite.
+```powershell
+.\gradlew.bat clean :app:testDebugUnitTest
+.\gradlew.bat :app:createDebugUnitTestCoverageReport
+```
 
-## Control de versiones
+El reporte HTML/XML Android queda en `app/build/reports/coverage/test/debug/`. Incluye pruebas de lógica, validaciones, repositorios, ViewModels, respuestas HTTP simuladas, filtros Nager.Date y QR.
 
-El proyecto se encuentra alojado en GitHub:
+Desde `backend/`, `mvn test` ejecuta pruebas MockMvc CRUD contra H2 en memoria aislada para pruebas; el servicio real usa la H2 en archivo. Reporte JaCoCo: `backend/target/site/jacoco/index.html`. Los porcentajes solo deben citarse desde esos reportes, no estimarse.
 
-https://github.com/dOkuro-01/RinconSur_V4
+Última verificación local: 31 pruebas Android y 3 pruebas backend pasaron, sin fallas. El reporte Android registró 207/2.646 líneas (7,82%) para el módulo completo, que incluye interfaz Compose, modelos y código generado; por tanto, todavía no alcanza el objetivo de 80% para la lógica de negocio. El reporte backend registró 30/32 líneas (93,75%). Reportes locales generados: `app/build/reports/coverage/test/debug/index.html` y `backend/target/site/jacoco/index.html`.
 
-Se utiliza Git para mantener un registro de los cambios realizados durante el desarrollo.
+## APK release firmada
 
-Los archivos temporales de compilación y configuración local se excluyen mediante `.gitignore`.
+Gradle lee la clave fuera del repositorio, por defecto desde `%USERPROFILE%\.rinconsur\signing.properties`; la llave debe estar en una ruta privada fuera de OneDrive/Git. La configuración no incluye contraseñas en el código. Si aún no tienes llave, crea una con `keytool` y escribe sus datos en ese archivo local:
 
-## Organización y planificación
+```powershell
+keytool -genkeypair -alias rinconsur-release -keyalg RSA -keysize 3072 -validity 10000 -storetype JKS -keystore "$env:USERPROFILE\.rinconsur\rinconsur-release.jks"
+```
 
-La planificación del proyecto se realiza mediante Trello, utilizando tareas para organizar el desarrollo, las pruebas y las funcionalidades de la aplicación.
+El archivo de propiedades local debe contener las claves `storeFile`, `storePassword`, `keyAlias` y `keyPassword`. Protégelo y no lo subas. Para usar otra ubicación, define la propiedad Gradle `RINCONSUR_SIGNING_PROPERTIES` apuntando a ese archivo.
 
-El tablero permite visualizar las tareas pendientes, en proceso y completadas.
+Genera y verifica la APK:
 
-La evidencia de planificación se presenta según los requisitos de la asignatura.
+```powershell
+.\gradlew.bat :app:assembleRelease
+apksigner verify --print-certs .\app\build\outputs\apk\release\app-release.apk
+adb install -r .\app\build\outputs\apk\release\app-release.apk
+```
 
-## Consideraciones finales
+APK resultante: `app/build/outputs/apk/release/app-release.apk`. Guarda una copia segura de la llave y sus contraseñas: futuras actualizaciones deben firmarse con la misma llave. La llave local de evaluación no se incluye en GitHub.
 
-Rincón Sur V4 busca facilitar la administración de probadores mediante una fila virtual, asignación automática y registro local de información.
+## GitHub y planificación
 
-El proyecto aplica los contenidos de Desarrollo de Aplicaciones Móviles, incluyendo:
+El repositorio existente y su historial Git se conservan. `.gitignore` excluye archivos locales, builds, APK y llaves. Revisa `git status` antes de cada commit. `docs/TRELLO_PROPUESTA.md` distribuye tareas entre los dos integrantes, pero la creación del tablero y la evidencia deben hacerse en Trello por el equipo; no se fabrican actividad ni capturas.
 
-- Desarrollo con Kotlin.
-- Interfaces con Jetpack Compose.
-- Arquitectura MVVM.
-- Persistencia local SQLite.
-- Operaciones CRUD mediante DAO.
-- Navegación entre pantallas.
-- Uso de recursos nativos del dispositivo.
-- Control de versiones con Git y GitHub.
+## Documentación de pruebas
 
-**Proyecto desarrollado con fines académicos para la asignatura DSY1105 - Desarrollo de Aplicaciones Móviles.**
+`docs/PRUEBAS_V4.md` contiene una pauta manual para cámara, ubicación, flujos Room, CRUD remoto, API externa, H2 y firma. Una compilación verde no sustituye la verificación en el dispositivo que se usará en la defensa.

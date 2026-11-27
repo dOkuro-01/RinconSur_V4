@@ -23,5 +23,14 @@ class ProcesadorQrTest {
         assertNull(ProcesadorQr.interpretar("URL|Mall Plaza Norte|Falabella|Hombre"))
         assertNull(ProcesadorQr.interpretar("RINCONSUR|Mall Plaza Norte||Hombre"))
         assertNull(ProcesadorQr.interpretar("RINCONSUR|Mall No Existente|Falabella|Hombre"))
+        assertNull(ProcesadorQr.interpretar("RINCONSUR|sucursal sin configurar"))
+        assertNull(ProcesadorQr.interpretar("RINCONSUR|Centro|Tienda|Mujer|Extra"))
+    }
+
+    @Test fun rechazaLongitudFueraDeRangoYCaracteresDeControl() {
+        assertNull(ProcesadorQr.interpretar("RINCONSUR"))
+        assertNull(ProcesadorQr.interpretar("RINCONSUR|Centro|Tienda|${"x".repeat(251)}"))
+        assertNull(ProcesadorQr.interpretar("RINCONSUR|Centro|Tienda|Mujer\n"))
+        assertNull(ProcesadorQr.interpretar("RINCONSUR|Centro|Tienda|Mujer\u0000"))
     }
 }

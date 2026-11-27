@@ -42,6 +42,7 @@ private val navTrabajador = listOf(
 @Composable
 fun AppNavigation(vm: ProbadoresViewModel, login: LoginViewModel,
                   formularios: FormulariosViewModel, registrosQr: RegistrosQrViewModel,
+                  eventos: EventosViewModel, feriados: FeriadosViewModel,
                   compacto: Boolean) {
     val nav = rememberNavController()
     val drawer = rememberDrawerState(DrawerValue.Closed)
@@ -172,10 +173,10 @@ fun AppNavigation(vm: ProbadoresViewModel, login: LoginViewModel,
                 }
                 composable(Rutas.TRABAJADOR_PROBADORES) { TrabajadorProbadoresScreen(vm, estado) }
                 composable(Rutas.TRABAJADOR_ATENCIONES) { TrabajadorAtencionesScreen(vm, estado) }
-                composable(Rutas.TRABAJADOR_REPORTES) { TrabajadorReportesScreen(vm, estado) }
+                composable(Rutas.TRABAJADOR_REPORTES) { TrabajadorReportesScreen(vm, estado, feriados) }
                 composable(Rutas.TRABAJADOR_ALERTAS) { TrabajadorAlertasScreen(vm, estado) }
                 composable(Rutas.TRABAJADOR_PERFIL) {
-                    TrabajadorPerfilScreen(vm, formularios, estado, { cambiar(Rutas.TRABAJADOR_REPORTES) },
+                    TrabajadorPerfilScreen(vm, formularios, estado, eventos, { cambiar(Rutas.TRABAJADOR_REPORTES) },
                         { cambiar(Rutas.REGISTROS_QR) }, ::regresarRoles)
                 }
             }

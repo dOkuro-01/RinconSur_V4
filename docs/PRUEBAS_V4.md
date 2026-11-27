@@ -1,6 +1,6 @@
-# RinconSur V4 · Guía de pruebas para defensa y GitHub
+# Rincón Sur V4 · Guía de pruebas para defensa y GitHub
 
-**Estado:** plan de pruebas manuales pendiente de ejecutar en Android Studio / Samsung S25. No registrar aprobaciones no comprobadas.
+**Estado:** las pruebas automatizadas se ejecutan con Gradle/Maven; el recorrido en teléfono/emulador aún debe evidenciarse por el equipo. No registrar aprobaciones no comprobadas.
 
 ## 1) Compilación
 
@@ -11,6 +11,14 @@ En la carpeta raíz `RinconSur_V4` ejecutar:
 ```
 
 Anotar resultado real: `BUILD SUCCESSFUL`, o copiar error con número de línea.
+
+Generar cobertura Android:
+
+```powershell
+.\gradlew.bat :app:createDebugUnitTestCoverageReport
+```
+
+Abrir `app/build/reports/coverage/test/debug/index.html` y registrar el porcentaje desde el informe.
 
 ## 2) Pruebas del recurso nativo 1: CameraX
 
@@ -36,13 +44,24 @@ Anotar resultado real: `BUILD SUCCESSFUL`, o copiar error con número de línea.
 - [ ] Como trabajador (`trabajador` / `1234`), editar la sección y confirmar el cambio.
 - [ ] Como trabajador, eliminar un registro (probar primero **cancelar** eliminación).
 - [ ] Cerrar y volver a abrir la app; comprobar que registros restantes se conservan.
+- [ ] En historial de probadores, modificar probador/horarios/estado de una atención cerrada y eliminar otra; comprobar que no se ofrezcan acciones para turnos activos/en espera.
 - [ ] Introducir RUT ficticio inválido y observar mensaje de validación.
 - [ ] Introducir RUT ficticio válido, solicitar turno y comprobar asignación automática o fila virtual.
 - [ ] Liberar una cabina desde Trabajador y comprobar que la fila se actualiza.
 - [ ] Ver las animaciones de navegación y cambios de formulario.
 - [ ] Mostrar carpetas `camera`, `location`, `view`, `viewmodels`, `repository`, `data`.
 
-## 5) Checklist de entrega
+## 5) APIs, H2 y release
+
+- [ ] Iniciar `backend/` con `mvn spring-boot:run`; confirmar `GET /api/health`.
+- [ ] Probar `GET`, `POST`, `PUT` y `DELETE /api/eventos` en H2; reiniciar el servicio y confirmar persistencia.
+- [ ] Desde Perfil del trabajador, crear/listar/modificar/eliminar un evento remoto y comprobar que no cambian los datos de Room.
+- [ ] Desconectar backend, comprobar el mensaje de error, volver a iniciarlo y actualizar lista.
+- [ ] Consultar Nager.Date desde Reportes con y sin conexión.
+- [ ] Ejecutar `mvn test` en backend y abrir `backend/target/site/jacoco/index.html`.
+- [ ] Ejecutar `apksigner verify --print-certs` y `adb install -r` sobre la APK release firmada con JKS privado.
+
+## 6) Checklist de entrega
 
 - [ ] README con integrantes reales y número de equipo.
 - [ ] Proyecto compilado sin errores y probado en teléfono real.
