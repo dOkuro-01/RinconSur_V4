@@ -76,7 +76,7 @@ Reportes solicita los feriados de Chile a Nager.Date mediante `GET https://nager
    ```
 
    Reemplaza la IP de ejemplo por la dirección real del computador; ambos deben estar en la misma red y el firewall debe permitir el puerto 8080.
-3. Inicia Spring Boot (siguiente sección) para habilitar el CRUD remoto. Las pantallas locales siguen disponibles si el backend se cae.
+3. Inicia Spring Boot (siguiente sección) para usar las funciones CRUD remotas. El microservicio es necesario para consultar y administrar eventos del servidor; las funciones Room/SQLite son almacenamiento local independiente y no sustituyen esos endpoints.
 4. Ejecuta `app` desde Android Studio. Cámara y ubicación se solicitan al usar esas funciones.
 
 ## Ejecutar Spring Boot
@@ -132,11 +132,11 @@ apksigner verify --print-certs .\app\build\outputs\apk\release\app-release.apk
 adb install -r .\app\build\outputs\apk\release\app-release.apk
 ```
 
-APK resultante: `app/build/outputs/apk/release/app-release.apk`. Guarda una copia segura de la llave y sus contraseñas: futuras actualizaciones deben firmarse con la misma llave. La llave local de evaluación no se incluye en GitHub.
+APK resultante: `app/build/outputs/apk/release/app-release.apk`. La copia preparada para entrega está en `entrega/RinconSur-V4-release.apk`, con hash en `entrega/SHA256SUMS.txt`. Guarda una copia segura de la llave y sus contraseñas: futuras actualizaciones deben firmarse con la misma llave. La llave local de evaluación no se incluye en GitHub.
 
 ## GitHub y planificación
 
-El repositorio existente y su historial Git se conservan. `.gitignore` excluye archivos locales, builds, APK y llaves. Revisa `git status` antes de cada commit. `docs/TRELLO_PROPUESTA.md` distribuye tareas entre los dos integrantes, pero la creación del tablero y la evidencia deben hacerse en Trello por el equipo; no se fabrican actividad ni capturas.
+El repositorio existente y su historial Git se conservan. `.gitignore` excluye archivos locales, builds, APK y llaves. Revisa `git status` antes de cada commit. El [tablero Trello real del equipo](https://trello.com/b/qaFdIwiQ/rincon-sur-evaluacion-2) contiene las tareas y su estado; `docs/TRELLO_PROPUESTA.md` documenta una distribución sugerida, no evidencia de asignación. El historial Git registra commits de David Fuentes y Krishna Aranguiz. La evidencia visual de Trello debe adjuntarse desde el tablero por el equipo.
 
 ## Documentación de pruebas
 

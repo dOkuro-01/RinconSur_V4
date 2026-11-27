@@ -1,0 +1,22 @@
+RINCÓN SUR V4 — APK DE ENTREGA
+
+Archivo: RinconSur-V4-release.apk
+Paquete Android: cl.duoc.rinconsur
+Versión: 4.2 (versionCode 8)
+Firma: release con certificado RSA 3072 bits (esquema APK v2).
+
+INSTALACIÓN
+1. Copia el APK al teléfono Android (API 26 o superior).
+2. Abre el archivo y autoriza la instalación de esta fuente si Android lo solicita.
+3. Para actualizar una instalación anterior, debe conservarse la misma llave de firma.
+
+BACKEND
+Para usar el CRUD remoto, ejecuta el microservicio Spring Boot incluido en backend/ y configura la app con una URL accesible desde el dispositivo. En emulador Android usa http://10.0.2.2:8080/; en teléfono real usa la IP LAN del computador, recompilando con -PRINCONSUR_API_BASE_URL=http://IP_DEL_COMPUTADOR:8080/.
+
+La consulta de feriados requiere conexión a Internet y accede a Nager.Date. Room/SQLite conserva sus datos localmente. El APK no incluye el backend ni la llave privada de firma.
+
+VERIFICACIÓN
+El APK fue compilado mediante :app:assembleRelease y verificado con apksigner. Su SHA-256 está en SHA256SUMS.txt. No fue posible probar instalación en dispositivo en esta sesión porque adb no detectó dispositivos conectados.
+
+Tablero Trello del equipo: https://trello.com/b/qaFdIwiQ/rincon-sur-evaluacion-2
+Repositorio: https://github.com/dOkuro-01/RinconSur_V4
