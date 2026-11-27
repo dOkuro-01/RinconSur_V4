@@ -7,6 +7,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,7 +57,7 @@ fun TrabajadorInicioScreen(vm: ProbadoresViewModel, estado: EstadoGeneral,
                     { vm.gestionar(alerta.cabina, "LIBRE") }, secundario = true)
                 HorizontalDivider()
             }
-            Boton("Ver todas las notificaciones (${alertas.size})", verAlertas, secundario = true)
+            Boton("Ver todos los avisos (${alertas.size})", verAlertas, secundario = true)
         }
         Panel("Fila virtual") {
             Text("En espera: ${estado.turnosEn(vm.sucursal).count { it.estado == "ESPERA" }}")
@@ -228,7 +230,7 @@ fun TrabajadorReportesScreen(vm: ProbadoresViewModel, estado: EstadoGeneral, fer
             Contador("Tiempo medio", "$duracion min", AzulRincon, Modifier.weight(1f))
         }
         Panel("Horas peak · atenciones por hora") {
-            Etiqueta("Gráfico con registros de esta base de datos local.")
+            Etiqueta("Atenciones registradas hoy en esta sucursal.")
             Row(Modifier.fillMaxWidth().height(190.dp).horizontalScroll(rememberScrollState()),
                 verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 cantidades.forEach { (hora, total) ->
@@ -243,6 +245,7 @@ fun TrabajadorReportesScreen(vm: ProbadoresViewModel, estado: EstadoGeneral, fer
             val peak = cantidades.maxByOrNull { it.value }
             Etiqueta(if (peak == null || peak.value == 0) "No hay datos para calcular una hora peak." else "Hora peak: ${peak.key}:00 · ${peak.value} atenciones")
         }
+        Etiqueta("El reporte resume el uso de probadores, sin registrar compras ni prendas.")
         Panel("Feriados de Chile · API externa") {
             Etiqueta("Consulta Nager.Date para apoyar la planificación. No se envían datos del dispositivo.")
             Boton("Consultar próximo feriado", { feriados.consultarProximo() }, secundario = true,
@@ -259,7 +262,6 @@ fun TrabajadorReportesScreen(vm: ProbadoresViewModel, estado: EstadoGeneral, fer
                 feriadoState.error != null -> Etiqueta(feriadoState.error!!)
             }
         }
-        Etiqueta("No se registran compras ni prendas, porque no son parte de este MVP.")
     }
 }
 
@@ -267,10 +269,10 @@ fun TrabajadorReportesScreen(vm: ProbadoresViewModel, estado: EstadoGeneral, fer
 fun TrabajadorAlertasScreen(vm: ProbadoresViewModel, estado: EstadoGeneral) {
     val alertas = estado.alertas.filter { it.sucursal == vm.sucursal }
     Contenido {
-        Text("Notificaciones", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text("Avisos", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         SelectorSucursal(vm.sucursal, vm::cambiarSucursal)
         Panel("Avisos de esta sucursal") {
-            if (alertas.isEmpty()) Etiqueta("No hay notificaciones aún.")
+            if (alertas.isEmpty()) Etiqueta("No hay avisos registrados.")
             alertas.forEach { a ->
                 Text("${if (a.resuelta) "✓" else "⚠"} ${a.tipo}", fontWeight = FontWeight.Bold,
                     color = if (a.resuelta) VerdeLibre else NaranjaRevision)
@@ -304,11 +306,12 @@ fun TrabajadorPerfilScreen(vm: ProbadoresViewModel, formularios: FormulariosView
         Panel("Control de fila virtual") {
             Text("Estado: ${if (config.abierta) "Abierta" else "Cerrada"}")
             Etiqueta("No se aceptarán clientes si su espera + 12 minutos supera el horario de cierre.")
-            OutlinedTextField(value = formulario.minutos, onValueChange = formularios::onMinutosChange,
-                isError = formulario.minutosError != null,
-                supportingText = { formulario.minutosError?.let { Text(it) } },
-                label = { Text("Minutos para el cierre") }, modifier = Modifier.fillMaxWidth(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
+            CampoFormulario(
+                valor = formulario.minutos, alCambiar = formularios::onMinutosChange,
+                etiqueta = "Minutos para el cierre", icono = Icons.Filled.Timer,
+                error = formulario.minutosError, ayuda = "Entre 1 y 600 minutos",
+                teclado = KeyboardOptions(keyboardType = KeyboardType.Number)
+            )
             Boton("Programar límite de ingreso", { formularios.validarMinutos()?.let(vm::programarCierre) })
             Boton("Cerrar fila ahora", vm::cerrarFila, peligro = true)
             Boton("Reabrir fila", vm::abrirFila, secundario = true)
@@ -321,7 +324,7 @@ fun TrabajadorPerfilScreen(vm: ProbadoresViewModel, formularios: FormulariosView
         Panel("Demostración") {
             Boton("Demo: ocupar probadores libres", vm::prepararDemoFila, secundario = true)
             Boton("Restaurar datos ficticios", vm::reiniciar, secundario = true)
-            Etiqueta("Los datos se guardan localmente en Room/SQLite. No sincroniza dispositivos.")
+            Etiqueta("Los registros se conservan en este teléfono.")
             Boton("Cerrar sesión / cambiar de rol", salir, secundario = true)
         }
     }

@@ -3,6 +3,9 @@ package cl.duoc.rinconsur.view.ui
 import androidx.compose.foundation.layout.*
 import android.Manifest
 import android.content.pm.PackageManager
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import androidx.core.content.ContextCompat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -26,6 +29,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cl.duoc.rinconsur.viewmodels.logic.CalculadoraFila
+import cl.duoc.rinconsur.viewmodels.logic.HistorialCliente
 import cl.duoc.rinconsur.repository.models.*
 import cl.duoc.rinconsur.view.utils.*
 import cl.duoc.rinconsur.view.theme.*
@@ -41,18 +45,13 @@ fun ClienteInicioScreen(vm: ProbadoresViewModel, formularios: FormulariosViewMod
     val formulario by formularios.uiState.collectAsState()
     val qrState by qrVm.uiState.collectAsState()
     val contexto = LocalContext.current
+    var permisoUbicacionDenegado by rememberSaveable { mutableStateOf(false) }
 
-    fun solicitarUbicacion() {
-        // Capturar la fecha de este QR evita guardar una ubicación tardía en otro QR.
-        val fechaQr = qrState.fecha
-        obtenerUbicacionActual(contexto,
-            alObtener = { qrVm.registrarUbicacion(it, fechaQr) },
-            alFallar = qrVm::informar)
-    }
     val solicitarPermisoUbicacion = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { autorizado ->
-        if (autorizado) solicitarUbicacion()
+        permisoUbicacionDenegado = !autorizado
+        if (autorizado) qrVm.solicitarUbicacion()
         else qrVm.informar("Ubicación denegada. Puedes guardar el QR sin coordenadas.")
     }
     val cabinas = estado.cabinasEn(vm.sucursal)
@@ -72,29 +71,22 @@ fun ClienteInicioScreen(vm: ProbadoresViewModel, formularios: FormulariosViewMod
         Text("Inicio del cliente", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Panel("1. Ingresa tu RUT") {
             Text("Escribe un RUT de demostración para pedir tu turno.")
-            OutlinedTextField(
-                value = formulario.rut,
-                onValueChange = formularios::onRutChange,
-                label = { Text("RUT del cliente") },
-                leadingIcon = { Icon(Icons.Filled.Badge, contentDescription = null) },
-                placeholder = { Text("12345678-5") },
-                supportingText = {
-                    Text(formulario.rutError ?: "Ejemplo para practicar: 12345678-5")
+            CampoFormulario(
+                valor = formulario.rut,
+                alCambiar = {
+                    formularios.onRutChange(it)
+                    vm.limpiarHistorialCliente()
                 },
-                isError = formulario.rutError != null,
-                keyboardOptions = KeyboardOptions(
-                    capitalization = KeyboardCapitalization.Characters,
-                    keyboardType = KeyboardType.Ascii,
-                    imeAction = ImeAction.Done
-                ),
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
+                etiqueta = "RUT del cliente", icono = Icons.Filled.Badge,
+                error = formulario.rutError, ayuda = "Ejemplo: 12345678-5",
+                teclado = KeyboardOptions(capitalization = KeyboardCapitalization.Characters,
+                    keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done)
             )
             Etiqueta("Solo para pruebas: no ingreses tu RUT verdadero.")
         }
         Panel("2. Identifica la sucursal") {
-            Text("Escanea un QR real de la tienda con CameraX. La sucursal se identifica automáticamente.")
-            Boton("Escanear QR con CameraX", abrirCamara, habilitado = !qrState.guardando)
+            Text("Escanea el código de la tienda para identificar la sucursal.")
+            Boton("Escanear código QR", abrirCamara, habilitado = !qrState.guardando)
             SelectorSucursal(vm.sucursal, {
                 vm.cambiarSucursal(it)
                 qrVm.limpiar()
@@ -113,15 +105,19 @@ fun ClienteInicioScreen(vm: ProbadoresViewModel, formularios: FormulariosViewMod
                             String.format(Locale.US, "%.5f, %.5f", it.latitud, it.longitud)
                         } ?: "No registradas"}")
                         Etiqueta("La ubicación es opcional: se obtiene con permiso y se guarda solo si la autorizas.")
-                        Boton("Obtener ubicación actual (opcional)", {
+                        Boton(if (qrState.obteniendoUbicacion) "Obteniendo ubicación…" else "Obtener ubicación (opcional)", {
                             if (ContextCompat.checkSelfPermission(contexto,
                                     Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED)
-                                solicitarUbicacion()
+                                qrVm.solicitarUbicacion()
                             else solicitarPermisoUbicacion.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
-                        }, secundario = true, habilitado = !qrState.guardado && !qrState.guardando)
-                        Boton(if (qrState.guardado) "QR guardado" else "Guardar escaneo en SQLite",
+                        }, secundario = true, habilitado = !qrState.guardado && !qrState.guardando && !qrState.obteniendoUbicacion)
+                        if (permisoUbicacionDenegado) TextButton(onClick = {
+                            contexto.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.parse("package:${contexto.packageName}")))
+                        }) { Text("Abrir ajustes de permisos") }
+                        Boton(if (qrState.guardado) "Registro guardado" else "Guardar registro",
                             qrVm::guardar,
-                            habilitado = !qrState.guardado && !qrState.guardando)
+                            habilitado = !qrState.guardado && !qrState.guardando && !qrState.obteniendoUbicacion)
                     }
                 }
             }
@@ -151,7 +147,7 @@ fun ClienteInicioScreen(vm: ProbadoresViewModel, formularios: FormulariosViewMod
             }
             if (!configuracion.abierta) Text("Fila cerrada por el trabajador.", color = RojoOcupado)
             if (configuracion.cierre != null) Etiqueta("Horario límite: ${hora(configuracion.cierre)}")
-            Etiqueta("SQLite guarda solo la huella digital (hash) del RUT ficticio.")
+            Etiqueta("Tu RUT no se guarda como texto.")
         }
     }
 }
@@ -218,12 +214,48 @@ fun ClientePerfilScreen(vm: ProbadoresViewModel, volverRoles: () -> Unit) {
             Text("Rol: Cliente")
             Text("Sucursal: ${vm.sucursal}")
             Text("Turno: ${vm.ticketId?.let { "#$it" } ?: "Sin turno"}")
-            Etiqueta("Esta versión no registra nombre, correo ni RUT en texto plano.")
+            Etiqueta("Solo se muestran los datos de tu sesión.")
         }
         Panel("Acerca de la aplicación") {
             Text("Rincón Sur · MVP académico DSY1105")
-            Etiqueta("Kotlin · Jetpack Compose · Room/SQLite · MVVM · QR con cámara")
+            Etiqueta("Consulta tus turnos y la disponibilidad de probadores.")
             Boton("Cambiar de rol", volverRoles, secundario = true)
         }
+    }
+}
+
+@Composable
+fun ClienteHistorialScreen(vm: ProbadoresViewModel, formularios: FormulariosViewModel,
+                           estado: EstadoGeneral, volver: () -> Unit) {
+    val formulario by formularios.uiState.collectAsState()
+    val historial = HistorialCliente.consultar(estado.turnos, vm.clienteHash)
+    Contenido {
+        Text("Historial", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Panel("Mis turnos") {
+            Text("Consulta tus visitas con el RUT ficticio que usaste al pedir turno.")
+            CampoFormulario(
+                valor = formulario.rut,
+                alCambiar = {
+                    formularios.onRutChange(it)
+                    vm.limpiarHistorialCliente()
+                },
+                etiqueta = "RUT del cliente", icono = Icons.Filled.Badge,
+                error = formulario.rutError, ayuda = "Ejemplo: 12345678-5",
+                teclado = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done)
+            )
+            Boton("Consultar mis turnos", { formularios.validarRut()?.let(vm::consultarHistorial) })
+        }
+        if (vm.clienteHash != null && historial.isEmpty()) Etiqueta("No hay turnos registrados para este RUT.")
+        historial.forEach { turno ->
+            Panel("Turno #${turno.id}") {
+                Text("Sucursal: ${turno.sucursal}")
+                Text("Estado: ${turno.estado}")
+                Text("Solicitado: ${fechaHora(turno.solicita)}")
+                turno.cabina?.let { Text("Probador: $it") }
+                turno.ingreso?.let { Text("Ingreso: ${fechaHora(it)}") }
+                turno.salida?.let { Text("Salida: ${fechaHora(it)}") }
+            }
+        }
+        Boton("Volver al inicio", volver, secundario = true)
     }
 }

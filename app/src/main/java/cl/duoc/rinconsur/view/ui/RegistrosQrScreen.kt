@@ -5,6 +5,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -29,7 +30,7 @@ fun RegistrosQrScreen(vm: RegistrosQrViewModel, puedeGestionar: Boolean = false,
             onValueChange = vm::buscar,
             label = { Text("Buscar centro, tienda o sección") },
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-            supportingText = { Text("La búsqueda consulta SQLite mediante el DAO.") },
+            supportingText = { Text("Busca por nombre de centro comercial, tienda o sección.") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -52,18 +53,17 @@ fun RegistrosQrScreen(vm: RegistrosQrViewModel, puedeGestionar: Boolean = false,
                     }, secundario = true)
                     AnimatedVisibility(visible = formulario.editando == registro.id) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(value = formulario.seccion,
-                                onValueChange = vm::onSeccionChange,
-                                label = { Text("Nueva sección") },
-                                isError = formulario.seccionError != null,
-                                supportingText = { Text(formulario.seccionError ?: "Entre 2 y 60 caracteres.") },
-                                modifier = Modifier.fillMaxWidth(), singleLine = true)
+                            CampoFormulario(
+                                valor = formulario.seccion, alCambiar = vm::onSeccionChange,
+                                etiqueta = "Nueva sección", icono = Icons.Filled.Edit,
+                                error = formulario.seccionError, ayuda = "Entre 2 y 60 caracteres"
+                            )
                             Boton("Guardar cambios", vm::guardarSeccion)
                             Boton("Cancelar edición", vm::cancelarEdicion, secundario = true)
                         }
                     }
                     if (confirmarEliminar == registro.id) {
-                        Text("¿Eliminar definitivamente este registro de SQLite?")
+                        Text("¿Eliminar definitivamente este registro?")
                         Boton("Sí, eliminar registro", {
                             vm.eliminar(registro.id)
                             confirmarEliminar = null
