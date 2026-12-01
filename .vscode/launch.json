@@ -1,0 +1,14 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "Rincón Sur API (MySQL)",
+      "request": "launch",
+      "mainClass": "cl.duoc.rinconsur.RinconSurApiApplication",
+      "projectName": "rincon-sur-api",
+      "cwd": "${workspaceFolder}/backend",
+      "console": "integratedTerminal"
+    }
+  ]
+}

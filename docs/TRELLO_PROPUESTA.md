@@ -12,7 +12,7 @@ Este documento es una propuesta para crear el tablero real. **No es un tablero c
 ## Tareas implementadas en el proyecto
 
 - Completar CRUD de eventos Spring Boot con validación y códigos HTTP.
-- Conectar Retrofit y pantalla de gestión CRUD a H2, separado de Room.
+- Conectar Retrofit y pantalla de gestión CRUD a Spring Boot/MySQL, separado de Room.
 - Consultar feriados de Chile desde Nager.Date con estados de carga y error.
 - Habilitar edición/eliminación de atenciones cerradas, preservando turnos en curso.
 - Añadir pruebas unitarias de ViewModels, repositorios, Retrofit, lógica y validaciones.
@@ -23,7 +23,7 @@ Este documento es una propuesta para crear el tablero real. **No es un tablero c
 
 - Ejecutar y revisar pruebas Android y Spring Boot y anotar resultados reales.
 - Revisar reportes JaCoCo y registrar porcentajes medidos.
-- Levantar Spring Boot y verificar CRUD/persistencia después de reiniciarlo.
+- Levantar MySQL en Laragon, Spring Boot y verificar CRUD/persistencia después de reiniciarlo.
 - Conectar emulador/teléfono Android y completar CRUD desde la interfaz.
 - Probar Nager.Date en app online y sin conexión.
 - Instalar APK release en el dispositivo de defensa y recorrer flujos originales.
@@ -32,7 +32,7 @@ Este documento es una propuesta para crear el tablero real. **No es un tablero c
 
 ## Distribución sugerida, por confirmar
 
-- **David Fuentes:** backend CRUD/H2, configuración release e integración.
+- **David Fuentes:** backend CRUD/MySQL, configuración release e integración.
 - **Krishna Aranguiz:** Android UI, pruebas de cámara/ubicación y recorrido manual.
 - **Ambos:** pruebas unitarias y end-to-end, revisión de persistencia, documentación y defensa.
 

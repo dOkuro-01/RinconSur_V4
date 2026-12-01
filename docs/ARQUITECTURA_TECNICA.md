@@ -13,13 +13,13 @@ La app modela la coordinación de una fila virtual y la asignación de probadore
 - `network`: interfaces Retrofit separadas para el microservicio propio y la API externa.
 - `camera`/`location`: acceso a funciones nativas del dispositivo.
 
-El historial de turnos y los QR continúan usando Room. El panel de eventos remotos usa `EventosViewModel → EventosRepository → ApiServicio → Spring Boot → EventoRepository/JPA → H2`. La UI identifica los registros remotos y maneja carga, validación, errores HTTP 400/404 y actualización tras crear/editar/eliminar. Nager.Date usa su propio repositorio y no escribe en Room ni H2.
+El historial de turnos y los QR continúan usando Room. El panel de eventos remotos usa `EventosViewModel → EventosRepository → ApiServicio (Retrofit) → Spring Boot Controller → Service → Repository/JPA → MySQL (Laragon)`. La UI identifica los registros remotos y maneja carga, validación, errores HTTP 400/404 y actualización tras crear/editar/eliminar. Nager.Date usa su propio repositorio y no escribe en Room ni MySQL.
 
 ## Microservicio y almacenamiento
 
-Spring Boot 3.3.5 expone `GET /api/health` y CRUD de `/api/eventos`. Se conservan la entidad `Evento` y H2; las solicitudes validan tipo/detalle y la actualización conserva la fecha original. H2 usa el archivo `jdbc:h2:file:./rincon-sur-api` y esquema JPA `update`.
+Spring Boot 3.3.5 expone `GET /api/health` y CRUD de `/api/eventos`. Se conservan la entidad `Evento`; las solicitudes validan tipo/detalle y la actualización conserva la fecha original. El backend de ejecución usa MySQL y el esquema `rinconsur`, con configuración por variables `DB_URL`, `DB_USERNAME` y `DB_PASSWORD`. JPA usa `ddl-auto=update` para el esquema local de desarrollo. H2 permanece únicamente como dependencia de pruebas aisladas.
 
-El emulador se conecta a `10.0.2.2:8080`; para un teléfono se pasa `-PRINCONSUR_API_BASE_URL=http://<IP-LAN>:8080/` al compilar. Las credenciales H2 están vacías para esta configuración académica local; deben cambiarse antes de exponer el backend fuera de una red de evaluación.
+El emulador se conecta a `10.0.2.2:8080`; para un teléfono se pasa `-PRINCONSUR_API_BASE_URL=http://<IP-LAN>:8080/` al compilar. Android se comunica por HTTP con Spring Boot y nunca accede directamente a MySQL. Las credenciales de MySQL se configuran en variables de entorno locales y no se guardan en el repositorio.
 
 ## API externa
 
@@ -29,7 +29,7 @@ El emulador se conecta a `10.0.2.2:8080`; para un teléfono se pasa `-PRINCONSUR
 
 Android: JUnit 4, MockK, `kotlinx-coroutines-test`, MockWebServer y JaCoCo. Incluye pruebas de ViewModels, repositorios de servicios remotos, validaciones, reglas de fila y lectura QR. Reporte local: `app/build/reports/coverage/test/debug/`.
 
-Backend: JUnit 5 y MockMvc con H2 en memoria aislada. La integración crea, consulta, actualiza, elimina, valida campos y comprueba 404. JaCoCo publica en `backend/target/site/jacoco/`.
+Backend: JUnit 5 y MockMvc con H2 en memoria aislada. La integración crea, consulta, actualiza, elimina, valida campos y comprueba 404. El perfil normal usa MySQL; JaCoCo publica en `backend/target/site/jacoco/`.
 
 ## Firma release
 

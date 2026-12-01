@@ -4,6 +4,9 @@
 **/build/
 **/target/
 local.properties
+**/.env
+**/.env.local
+**/application-local.properties
 *.iml
 .DS_Store
 *.apk

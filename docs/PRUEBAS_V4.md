@@ -51,14 +51,15 @@ Abrir `app/build/reports/coverage/test/debug/index.html` y registrar el porcenta
 - [ ] Ver las animaciones de navegación y cambios de formulario.
 - [ ] Mostrar carpetas `camera`, `location`, `view`, `viewmodels`, `repository`, `data`.
 
-## 5) APIs, H2 y release
+## 5) APIs, MySQL/Laragon y release
 
-- [ ] Iniciar `backend/` con `mvn spring-boot:run`; confirmar `GET /api/health`.
-- [ ] Probar `GET`, `POST`, `PUT` y `DELETE /api/eventos` en H2; reiniciar el servicio y confirmar persistencia.
+- [ ] Iniciar `backend/` con `.\mvnw.cmd spring-boot:run`; confirmar `GET /api/health`.
+- [ ] Iniciar MySQL desde Laragon, crear el esquema con `backend/database/01_create_database.sql` e iniciar Spring Boot.
+- [ ] Probar `GET`, `POST`, `PUT` y `DELETE /api/eventos` y reiniciar el servicio para confirmar persistencia en MySQL.
 - [ ] Desde Perfil del trabajador, crear/listar/modificar/eliminar un evento remoto y comprobar que no cambian los datos de Room.
 - [ ] Desconectar backend, comprobar el mensaje de error, volver a iniciarlo y actualizar lista.
 - [ ] Consultar Nager.Date desde Reportes con y sin conexión.
-- [ ] Ejecutar `mvn test` en backend y abrir `backend/target/site/jacoco/index.html`.
+- [ ] Ejecutar `.\mvnw.cmd test` en backend y abrir `backend/target/site/jacoco/index.html`.
 - [ ] Ejecutar `apksigner verify --print-certs` y `adb install -r` sobre la APK release firmada con JKS privado.
 
 ## 6) Checklist de entrega

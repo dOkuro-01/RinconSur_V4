@@ -21,7 +21,7 @@ Aplicación Android para organizar la fila virtual y la atención de probadores 
 - Administra probadores libres, ocupados o en revisión; turnos, atenciones, alertas, colación y horario de fila.
 - Consulta reportes por sucursal.
 - Modifica y elimina registros QR y atenciones cerradas. Atenciones en curso quedan protegidas.
-- Administra registros de eventos en el microservicio remoto con operaciones CRUD. Esta lista viene de Spring Boot/H2 y es independiente de Room/SQLite.
+- Administra registros de eventos en el microservicio remoto con operaciones CRUD. Esta lista viene de Spring Boot/MySQL y es independiente de Room/SQLite.
 - Consulta el próximo feriado público de Chile desde la API externa Nager.Date. Si el servicio externo no responde, la aplicación informa el error y conserva sus funciones locales.
 
 Acceso de demostración: usuario `trabajador`, contraseña `1234`. La autenticación es local de demostración, no es segura para producción.
@@ -30,7 +30,7 @@ Acceso de demostración: usuario `trabajador`, contraseña `1234`. La autenticac
 
 - Android: Kotlin, Jetpack Compose, Material 3, Navigation Compose, CameraX, ZXing Core, LocationManager.
 - Arquitectura Android: MVVM → repositorios → DAO Room/SQLite para operación local. Retrofit se usa por separado para microservicio y API externa.
-- Backend: Java 17, Spring Boot 3.3.5, Spring Web, Spring Data JPA, Bean Validation y base H2 persistente en archivo.
+- Backend: Java 17, Spring Boot 3.3.5, Spring Web, Spring Data JPA, Bean Validation y MySQL ejecutado localmente con Laragon.
 - Pruebas: JUnit 4/JUnit 5, MockK, MockWebServer y JaCoCo.
 - GitHub: [dOkuro-01/RinconSur_V4](https://github.com/dOkuro-01/RinconSur_V4). La propuesta para tablero Trello está en `docs/TRELLO_PROPUESTA.md`; todavía no es evidencia de un tablero real.
 
@@ -53,7 +53,7 @@ Cuerpo para crear o actualizar:
 {"tipo":"AYUDA","detalle":"Sucursal Plaza Norte"}
 ```
 
-`tipo` debe tener entre 1 y 80 caracteres; `detalle`, entre 1 y 500. H2 persiste los eventos en `backend/rincon-sur-api.mv.db` (la ruta se resuelve desde el directorio de ejecución). La app presenta estados de carga, validación, error HTTP y pérdida de conexión. Las operaciones locales Room no se redirigen ni se copian automáticamente a H2.
+`tipo` debe tener entre 1 y 80 caracteres; `detalle`, entre 1 y 500. MySQL persiste los eventos en el esquema `rinconsur`; Spring Data JPA crea/actualiza la tabla `eventos`. La app presenta estados de carga, validación, error HTTP y pérdida de conexión. Las operaciones locales Room no se redirigen ni se copian automáticamente a MySQL.
 
 ## API externa
 
@@ -63,7 +63,7 @@ Reportes solicita los feriados de Chile a Nager.Date mediante `GET https://nager
 
 - Android Studio, JDK 17 y Android SDK 35.
 - Dispositivo/emulador Android API 26 o superior.
-- Maven 3.9 o compatible para el backend.
+- JDK 17 para Spring Boot; `backend/mvnw.cmd` descarga Maven automáticamente en el primer uso.
 - Internet para descargar dependencias de Gradle/Maven y consultar Nager.Date.
 
 ## Ejecutar Android
@@ -79,16 +79,33 @@ Reportes solicita los feriados de Chile a Nager.Date mediante `GET https://nager
 3. Inicia Spring Boot (siguiente sección) para usar las funciones CRUD remotas. El microservicio es necesario para consultar y administrar eventos del servidor; las funciones Room/SQLite son almacenamiento local independiente y no sustituyen esos endpoints.
 4. Ejecuta `app` desde Android Studio. Cámara y ubicación se solicitan al usar esas funciones.
 
-## Ejecutar Spring Boot
+## Ejecutar Spring Boot con MySQL/Laragon
 
-Desde la carpeta `backend/`:
+1. Instala Java 17 y Laragon con MySQL. El Maven Wrapper del backend descarga Maven automáticamente en el primer uso. En Laragon, inicia el servicio MySQL.
+2. Abre HeidiSQL desde Laragon y ejecuta una vez `backend/database/01_create_database.sql` para crear el esquema `rinconsur`.
+3. Abre `RinconSur-V4.code-workspace` en VS Code. El árbol del proyecto muestra la app Android en la raíz y el microservicio Spring Boot en `backend/`; `.vscode/` incluye tareas y configuración Java/Maven. Instala las extensiones recomendadas que te ofrezca VS Code.
+4. Si tu MySQL local no usa `root` sin contraseña (configuración usual inicial de Laragon), define las variables de entorno antes de iniciar Spring Boot:
 
-```powershell
-mvn test
-mvn spring-boot:run
-```
+   ```powershell
+   $env:DB_USERNAME = 'tu_usuario_mysql'
+   $env:DB_PASSWORD = 'tu_clave_mysql'
+   # Opcional: sustituye la URL si el servidor/puerto/esquema son distintos.
+   $env:DB_URL = 'jdbc:mysql://localhost:3306/rinconsur?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC'
+   ```
 
-El servicio escucha en puerto 8080 y conserva datos en H2. Comprueba `http://localhost:8080/api/health`. Maven genera el reporte JaCoCo en `backend/target/site/jacoco/index.html` al ejecutar `mvn test`.
+5. En la terminal integrada de VS Code:
+
+   ```powershell
+   cd backend
+   .\mvnw.cmd test
+   .\mvnw.cmd spring-boot:run
+   ```
+
+   También puedes ejecutar **Backend: iniciar Spring Boot (MySQL)** desde `Terminal > Run Task`. El servicio escucha en puerto 8080; comprueba `http://localhost:8080/api/health`. JaCoCo genera `backend/target/site/jacoco/index.html` al correr `.\mvnw.cmd test`.
+
+La aplicación no se conecta directamente a MySQL: Android → Retrofit (HTTP) → Spring Boot → JPA/Hibernate → MySQL. Para un emulador Android usa `10.0.2.2`; en un teléfono utiliza la IP LAN del computador, asegúrate de que Windows permita conexiones entrantes al puerto 8080 y compila el APK indicando la URL alcanzable desde el teléfono.
+
+Los tests del backend usan una instancia H2 en memoria aislada para que `.\mvnw.cmd test` no necesite MySQL ni modifique tu base de datos Laragon. El perfil normal de la aplicación usa únicamente MySQL.
 
 Para un CRUD manual desde PowerShell:
 
@@ -110,9 +127,9 @@ Desde la raíz del proyecto:
 
 El reporte HTML/XML Android queda en `app/build/reports/coverage/test/debug/`. Incluye pruebas de lógica, validaciones, repositorios, ViewModels, respuestas HTTP simuladas, filtros Nager.Date y QR.
 
-Desde `backend/`, `mvn test` ejecuta pruebas MockMvc CRUD contra H2 en memoria aislada para pruebas; el servicio real usa la H2 en archivo. Reporte JaCoCo: `backend/target/site/jacoco/index.html`. Los porcentajes solo deben citarse desde esos reportes, no estimarse.
+Desde `backend/`, `.\mvnw.cmd test` ejecuta pruebas MockMvc CRUD contra H2 en memoria aislada; el servicio real usa MySQL. Reporte JaCoCo: `backend/target/site/jacoco/index.html`. Los porcentajes solo deben citarse desde esos reportes, no estimarse.
 
-Última verificación local: 31 pruebas Android y 3 pruebas backend pasaron, sin fallas. El reporte Android registró 207/2.646 líneas (7,82%) para el módulo completo, que incluye interfaz Compose, modelos y código generado; por tanto, todavía no alcanza el objetivo de 80% para la lógica de negocio. El reporte backend registró 30/32 líneas (93,75%). Reportes locales generados: `app/build/reports/coverage/test/debug/index.html` y `backend/target/site/jacoco/index.html`.
+Última verificación local (1 dic 2026): 37 pruebas Android y 3 pruebas backend pasaron, sin fallas. El reporte Android registró 130/1.120 líneas (11,61%) para el módulo, que incluye interfaz Compose y otras capas; por tanto, no alcanza el objetivo de 80% para la lógica de negocio. El reporte backend registró 30/32 líneas (93,75%). Reportes locales generados: `app/build/reports/coverage/test/debug/index.html` y `backend/target/site/jacoco/index.html`.
 
 ## APK release firmada
 
@@ -140,4 +157,4 @@ El repositorio existente y su historial Git se conservan. `.gitignore` excluye a
 
 ## Documentación de pruebas
 
-`docs/PRUEBAS_V4.md` contiene una pauta manual para cámara, ubicación, flujos Room, CRUD remoto, API externa, H2 y firma. Una compilación verde no sustituye la verificación en el dispositivo que se usará en la defensa.
+`docs/PRUEBAS_V4.md` contiene una pauta manual para cámara, ubicación, flujos Room, CRUD remoto, API externa, MySQL/Laragon y firma. Una compilación verde no sustituye la verificación en el dispositivo que se usará en la defensa.

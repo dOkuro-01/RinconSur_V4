@@ -1,0 +1,13 @@
+{
+  "folders": [
+    { "name": "Rincón Sur V4 (Android + backend)", "path": "." }
+  ],
+  "settings": {
+    "java.configuration.updateBuildConfiguration": "automatic",
+    "maven.terminal.useJavaHome": true,
+    "files.exclude": {
+      "**/target": true,
+      "**/.gradle": true
+    }
+  }
+}
