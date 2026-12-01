@@ -1,6 +1,6 @@
 # Rincón Sur V4 · Guía de pruebas para defensa y GitHub
 
-**Estado:** las pruebas automatizadas se ejecutan con Gradle/Maven; el recorrido en teléfono/emulador aún debe evidenciarse por el equipo. No registrar aprobaciones no comprobadas.
+**Estado:** pruebas automatizadas y CRUD contra MySQL/Laragon comprobados el 1 dic 2026. El recorrido de la aplicación en teléfono/emulador aún debe evidenciarse por el equipo. No registrar aprobaciones no comprobadas.
 
 ## 1) Compilación
 
@@ -53,14 +53,16 @@ Abrir `app/build/reports/coverage/test/debug/index.html` y registrar el porcenta
 
 ## 5) APIs, MySQL/Laragon y release
 
-- [ ] Iniciar `backend/` con `.\mvnw.cmd spring-boot:run`; confirmar `GET /api/health`.
-- [ ] Iniciar MySQL desde Laragon, crear el esquema con `backend/database/01_create_database.sql` e iniciar Spring Boot.
-- [ ] Probar `GET`, `POST`, `PUT` y `DELETE /api/eventos` y reiniciar el servicio para confirmar persistencia en MySQL.
+- [x] Iniciar `backend/` con `.\mvnw.cmd spring-boot:run`; confirmar `GET /api/health`.
+- [x] Iniciar MySQL desde Laragon, crear el esquema `rinconsur` e iniciar Spring Boot.
+- [x] Probar `GET`, `POST`, `PUT` y `DELETE /api/eventos`; confirmar el registro directamente en MySQL mientras existe y verificar su eliminación. Para comprobar persistencia después de reiniciar, repetir la prueba manual.
 - [ ] Desde Perfil del trabajador, crear/listar/modificar/eliminar un evento remoto y comprobar que no cambian los datos de Room.
 - [ ] Desconectar backend, comprobar el mensaje de error, volver a iniciarlo y actualizar lista.
 - [ ] Consultar Nager.Date desde Reportes con y sin conexión.
 - [ ] Ejecutar `.\mvnw.cmd test` en backend y abrir `backend/target/site/jacoco/index.html`.
 - [ ] Ejecutar `apksigner verify --print-certs` y `adb install -r` sobre la APK release firmada con JKS privado.
+
+Resultados reproducibles de esta sesión local: `docs/VERIFICACION_LOCAL_2026-12-01.md`. Las pruebas automatizadas Retrofit apuntan a MockWebServer; la conexión Android al backend real desde un emulador sigue pendiente porque Windows Hypervisor Platform no está habilitada. También se puede verificar con un teléfono físico en la misma red, usando la IP LAN del computador.
 
 ## 6) Checklist de entrega
 

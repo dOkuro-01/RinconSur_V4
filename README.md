@@ -129,7 +129,11 @@ El reporte HTML/XML Android queda en `app/build/reports/coverage/test/debug/`. I
 
 Desde `backend/`, `.\mvnw.cmd test` ejecuta pruebas MockMvc CRUD contra H2 en memoria aislada; el servicio real usa MySQL. Reporte JaCoCo: `backend/target/site/jacoco/index.html`. Los porcentajes solo deben citarse desde esos reportes, no estimarse.
 
-Última verificación local (1 dic 2026): 37 pruebas Android y 3 pruebas backend pasaron, sin fallas. El reporte Android registró 130/1.120 líneas (11,61%) para el módulo, que incluye interfaz Compose y otras capas; por tanto, no alcanza el objetivo de 80% para la lógica de negocio. El reporte backend registró 30/32 líneas (93,75%). Reportes locales generados: `app/build/reports/coverage/test/debug/index.html` y `backend/target/site/jacoco/index.html`.
+Última verificación local (1 dic 2026): 37 pruebas Android y 3 pruebas backend pasaron, sin fallas. `:app:assembleDebug` compiló correctamente. El reporte Android registró 130/1.120 líneas (11,61%) para el módulo, que incluye interfaz Compose y otras capas; por tanto, no alcanza el objetivo de 80% para la lógica de negocio. El reporte backend registró 30/32 líneas (93,75%) y superó el umbral JaCoCo configurado del 80%.
+
+También se inició Spring Boot conectado al MySQL real de Laragon y se comprobó `/api/health` más el CRUD: POST, GET de lista y detalle, PUT y DELETE; se confirmó una fila en `rinconsur.eventos` mientras existía y cero filas de prueba después de eliminarla. El detalle de esta comprobación y la limitación del emulador están en `docs/VERIFICACION_LOCAL_2026-12-01.md`. Las pruebas de Retrofit del proyecto usan MockWebServer; falta recorrer la integración desde la interfaz Android en un emulador o teléfono: este equipo no tiene habilitada la aceleración Hypervisor para iniciar el AVD.
+
+Reportes locales generados: `app/build/reports/coverage/test/debug/index.html` y `backend/target/site/jacoco/index.html`.
 
 ## APK release firmada
 
