@@ -3,7 +3,11 @@ RINCÓN SUR V4 — APK DE ENTREGA
 Archivo: RinconSur-V4-release.apk
 Paquete Android: cl.duoc.rinconsur
 Versión: 4.2 (versionCode 8)
-Firma: release con certificado RSA 3072 bits (esquema APK v2).
+Firma: release con certificado RSA 3072 bits (esquema APK v2), verificada con apksigner. El JKS de esta firma se entrega por separado y se mantiene fuera de GitHub.
+
+PROYECTOS
+- RinconSur-V4-AndroidStudio.zip: proyecto frontend Android Studio.
+- RinconSur-V4-Backend-VSCode.zip: microservicio Spring Boot para VS Code.
 
 INSTALACIÓN
 1. Copia el APK al teléfono Android (API 26 o superior).

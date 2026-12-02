@@ -153,7 +153,7 @@ apksigner verify --print-certs .\app\build\outputs\apk\release\app-release.apk
 adb install -r .\app\build\outputs\apk\release\app-release.apk
 ```
 
-APK resultante: `app/build/outputs/apk/release/app-release.apk`. La copia preparada para entrega está en `entrega/RinconSur-V4-release.apk`, con hash en `entrega/SHA256SUMS.txt`. Guarda una copia segura de la llave y sus contraseñas: futuras actualizaciones deben firmarse con la misma llave. La llave local de evaluación no se incluye en GitHub.
+APK resultante: `app/build/outputs/apk/release/app-release.apk`. La copia preparada para entrega está en `entrega/RinconSur-V4-release.apk`, con hash en `entrega/SHA256SUMS.txt`. Los paquetes `entrega/RinconSur-V4-AndroidStudio.zip` y `entrega/RinconSur-V4-Backend-VSCode.zip` contienen el frontend y el backend, respectivamente. El JKS se mantiene fuera del repositorio en `%USERPROFILE%\.rinconsur\rinconsur-release.jks`; se entrega por separado y no se incluye en GitHub ni en los ZIP. Guarda la llave de forma segura: futuras actualizaciones deben firmarse con el mismo certificado.
 
 ## GitHub y planificación
 
